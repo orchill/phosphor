@@ -78,7 +78,6 @@ export default function ImagesToPdf() {
     <div className="space-y-4">
       <PageHeader
         route="images"
-        description="Drag thumbnails to reorder. Images are embedded without recompression."
       />
 
       {images.length === 0 && (
@@ -86,7 +85,6 @@ export default function ImagesToPdf() {
           onFiles={addFiles}
           accept="image/*"
           label="Drop images here or click to browse"
-          hint="PNG, JPEG, WebP, GIF, BMP, TIFF"
           disabled={busy}
         />
       )}

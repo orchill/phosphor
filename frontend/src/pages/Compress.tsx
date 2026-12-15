@@ -69,7 +69,6 @@ export default function Compress() {
     <div className="space-y-4">
       <PageHeader
         route="compress"
-        description="Keeps the original when the file cannot get smaller."
       />
 
       {!pdf && (
@@ -78,8 +77,7 @@ export default function Compress() {
           accept=".pdf,application/pdf"
           multiple={false}
           label="Drop a PDF to compress"
-          hint={pdf ? undefined : "Image-heavy documents shrink the most"}
-          disabled={busy}
+                    disabled={busy}
         />
       )}
 

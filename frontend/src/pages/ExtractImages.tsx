@@ -50,7 +50,6 @@ export default function ExtractImages() {
     <div className="space-y-4">
       <PageHeader
         route="extract"
-        description="Original resolution and format; vector graphics are skipped."
       />
 
       {!pdf && (

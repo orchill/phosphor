@@ -1,2 +1,2 @@
-import{g as e}from"./index-BkGyn0te.js";var t=e();function n({name:e,checked:n,onChange:r,label:i,desc:a}){return(0,t.jsxs)(`label`,{className:`cursor-pointer rounded border p-3 text-sm transition-colors
+import{g as e}from"./index-TfGZ8Ieg.js";var t=e();function n({name:e,checked:n,onChange:r,label:i,desc:a}){return(0,t.jsxs)(`label`,{className:`cursor-pointer rounded border p-3 text-sm transition-colors
         ${n?`border-acc bg-acc/10`:`border-line hover:border-ink3`}`,children:[(0,t.jsxs)(`span`,{className:`flex items-center gap-2 font-medium text-ink`,children:[(0,t.jsx)(`input`,{type:`radio`,name:e,checked:n,onChange:r,className:`accent-acc`}),i]}),a&&(0,t.jsx)(`span`,{className:`mt-1 block text-xs leading-relaxed text-ink2`,children:a})]})}export{n as t};

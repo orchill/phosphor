@@ -171,7 +171,6 @@ export default function Media() {
     <div className="space-y-4">
       <PageHeader
         route="media"
-        description="Paste a link from YouTube, Reddit, X, Instagram, TikTok and hundreds more. Everything downloads at source quality."
       />
 
       {needCookies && tab === "downloader" && (
@@ -492,11 +491,7 @@ export default function Media() {
                         ? "source audio"
                         : audioFmt}
                   </button>
-                  {estSize ? (
-                    <span className="text-xs text-ink2">about {humanSize(estSize)}</span>
-                  ) : (
-                    <span className="text-xs text-ink3">size unknown</span>
-                  )}
+                  {estSize && <span className="text-xs text-ink2">about {humanSize(estSize)}</span>}
                 </div>
               </div>
               )}

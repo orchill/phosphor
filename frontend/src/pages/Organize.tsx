@@ -97,7 +97,6 @@ export default function Organize() {
           accept=".pdf,application/pdf"
           multiple={false}
           label="Drop a PDF to organize"
-          hint="Pages appear as thumbnails"
           disabled={busy}
         />
       )}

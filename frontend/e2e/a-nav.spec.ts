@@ -15,7 +15,7 @@ test.describe("navigation & routing", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: /^phosphor/ })).toBeVisible();
     await expect(page.getByText("local PDF & media console")).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Your private PDF & media toolbox/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /quick actions/i })).toBeVisible();
     await expect(sidebar(page)).toBeVisible();
   });
 
@@ -29,7 +29,7 @@ test.describe("navigation & routing", () => {
 
   test("unknown hash falls back to the dashboard", async ({ page }) => {
     await page.goto("/#/no/such/route");
-    await expect(page.getByRole("heading", { name: /Your private PDF & media toolbox/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /quick actions/i })).toBeVisible();
   });
 
   test("PDF Tools landing lists all categories and tools", async ({ page }) => {

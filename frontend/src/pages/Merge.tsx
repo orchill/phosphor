@@ -68,7 +68,6 @@ export default function Merge() {
           onFiles={addFiles}
           accept=".pdf,application/pdf"
           label="Drop PDF files here or click to browse"
-          hint="2-24 files - order can be adjusted after adding"
           disabled={busy}
         />
       )}

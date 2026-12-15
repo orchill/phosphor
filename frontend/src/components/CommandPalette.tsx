@@ -111,6 +111,16 @@ export default function CommandPalette({ open, onClose, toggleTheme, dark }: Pro
 
   useEffect(() => setActive(0), [query]);
 
+  // Escape must close the palette even before focus has moved into it.
+  useEffect(() => {
+    if (!open) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, [open, onClose]);
+
   useEffect(() => {
     if (!open) return;
     const el = listRef.current?.querySelector(`[data-index="${active}"]`);

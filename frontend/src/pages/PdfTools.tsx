@@ -90,9 +90,8 @@ export default function PdfTools() {
           <div key={ci} className="space-y-4">
             {col.map((cat) => (
               <section key={cat.title} className={`${CARD} overflow-hidden`}>
-                <header className="flex items-baseline gap-3 border-b border-line px-4 py-2.5">
+                <header className="flex items-center gap-3 border-b border-line px-4 py-2.5">
                   <h3 className={`${SECTION_LABEL} text-accText`}>{cat.title}</h3>
-                  <span className="truncate text-[0.6875rem] text-ink3">{cat.blurb}</span>
                 </header>
                 <ul className="divide-y divide-line">
                   {cat.tools.map((t) => (
@@ -125,7 +124,6 @@ function ToolRow({ tool, hint, onOpen }: { tool: Tool; hint: number; onOpen: () 
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-mono text-sm font-semibold tracking-tight text-ink">{tool.title}</span>
-        <span className="block truncate text-xs text-ink2">{tool.desc}</span>
       </span>
       <Kbd className="shrink-0" aria-hidden>
         {hint}

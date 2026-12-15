@@ -103,7 +103,6 @@ export default function Split() {
           accept=".pdf,application/pdf"
           multiple={false}
           label="Drop a PDF to split"
-          hint="Click pages to select them"
           disabled={busy}
         />
       )}

@@ -197,7 +197,6 @@ export default function TaskPanel({
 
   const running = task.status === "running" || task.status === "queued";
   const indeterminate = task.status === "running" && task.progress == null;
-  const kindLabel = KIND_LABELS[task.kind] || task.kind;
 
   const doCancel = async () => {
     setCancelling(true);
@@ -217,20 +216,6 @@ export default function TaskPanel({
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-[12rem] flex-1">
           <p className="truncate font-mono text-sm font-semibold text-ink">{task.title}</p>
-          <p className="font-mono text-[0.6875rem] text-ink3">
-            {kindLabel} · #{task.id.slice(0, 8)}
-            {task.finished_at && task.started_at && (
-              <>
-                {" "}
-                · finished in{" "}
-                {Math.max(
-                  0,
-                  (new Date(task.finished_at).getTime() - new Date(task.started_at).getTime()) / 1000,
-                ).toFixed(1)}
-                s
-              </>
-            )}
-          </p>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {running ? (
@@ -279,13 +264,12 @@ export default function TaskPanel({
 
       {task.status === "completed" && (
         <div className="mt-3">
-          {task.message && <p className="text-sm text-ink2">{task.message}</p>}
+          {task.message && !task.kind.startsWith("media") && <p className="text-sm text-ink2">{task.message}</p>}
           {task.result?.note && (
             <p className="mt-1 rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn">
               {task.result.note}
             </p>
           )}
-          {(task.result?.outputs || []).length > 0 && <p className={`${SECTION_LABEL} mt-3`}>output</p>}
           <ul className="mt-1.5 space-y-1.5">
             {(task.result?.outputs || []).map((o) => (
               <li key={o.path} className="flex flex-wrap items-center gap-2 rounded-sm bg-elev/60 px-3 py-2">

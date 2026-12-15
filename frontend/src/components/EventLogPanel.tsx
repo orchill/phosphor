@@ -114,9 +114,6 @@ export default function EventLogPanel({ defaultOpen = false }: { defaultOpen?: b
               </ol>
             )}
           </div>
-          <p className="mt-1.5 text-[0.6875rem] text-ink3">
-            Session log - kept in memory only, cleared when the app closes.
-          </p>
         </>
       )}
     </div>

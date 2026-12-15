@@ -127,30 +127,10 @@ export default function Dashboard() {
 
   return (
     <div className="grid grid-cols-12 gap-4">
-      {/* hero - genuine application data only */}
-      <section className={`${CARD} col-span-12 p-5 lg:col-span-7`}>
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[0.6875rem] tracking-tight text-ink3">
-          <span className={`${DOT} bg-ok`} aria-hidden />
-          <span>ready</span>
-          {info?.free_disk_gb != null && (
-            <>
-              <span aria-hidden>·</span>
-              <span>{info.free_disk_gb} GB free</span>
-            </>
-          )}
-        </div>
-        <h2 className="mt-3 font-mono text-lg font-semibold tracking-tight text-ink">
-          Your private PDF &amp; media toolbox
-        </h2>
-        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink2">
-          Merge, convert, organize and compress PDFs, and download media from YouTube, Reddit, X, Instagram and TikTok.
-        </p>
-      </section>
-
       {/* engines: one compact line per dependency */}
-      <section aria-label="System status" className={`${CARD} col-span-12 p-4 lg:col-span-5`}>
+      <section aria-label="System status" className={`${CARD} col-span-12 p-4`}>
         <h3 className={`${SECTION_LABEL} mb-2.5 text-accText`}>engines</h3>
-        <ul className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-1">
+        <ul className="grid grid-cols-1 gap-x-8 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
           <EngineRow name="PyMuPDF" detail={info?.deps.pymupdf ?? "…"} state={info ? "ok" : "loading"} />
           <EngineRow
             name="FFmpeg"
