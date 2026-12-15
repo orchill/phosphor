@@ -69,6 +69,20 @@ export interface MediaInfo {
   formats: MediaFormat[];
   video_formats: MediaFormat[];
   audio_formats: MediaFormat[];
+  /** "video" (yt-dlp), or a still image: Instagram profile picture / direct CDN image */
+  kind: "video" | "profile_picture" | "image";
+  site: string;
+  site_label: string;
+  cookie_domain: string;
+  /** items in the post (carousel / multi-video tweet); max_items are fetched */
+  entry_count: number;
+  is_gallery: boolean;
+  max_items: number;
+  /** what "source quality" resolves to for this link */
+  best: { height: number | null; fps: number | null; vcodec: string; audio_ext: string; abr: number | null };
+  /** still images: size note, e.g. "150 px - add cookies for full size" */
+  detail?: string;
+  width?: number;
 }
 
 export interface CookieStatus {
@@ -180,8 +194,8 @@ export interface ToImagesPayload {
 export interface MediaDownloadPayload {
   url: string;
   mode: "video" | "audio";
-  video_format?: string; // mp4 | best (video mode)
-  audio_format?: string; // mp3 | m4a | best (audio mode)
+  video_format?: string; // best (source: mp4, else mkv) | mp4 (video mode)
+  audio_format?: string; // best (source, no re-encode) | mp3 | m4a (audio mode)
   audio_quality?: number | null; // kbps: 320/256/192/128/96/64
   height?: number | null; // resolution cap (video mode)
   prefer_h264?: boolean; // video mode
@@ -189,6 +203,7 @@ export interface MediaDownloadPayload {
   video_id: string;
   title: string;
   is_live: boolean;
+  max_items?: number; // carousel / multi-video posts: how many items to fetch
 }
 
 /** PUT /api/media/cookies */
@@ -197,6 +212,7 @@ export interface CookiePrefsPayload {
   browser?: string;
   cookies_text?: string;
   domain?: string;
+  merge?: boolean;
 }
 
 /** PUT /api/settings */

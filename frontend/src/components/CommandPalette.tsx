@@ -173,7 +173,7 @@ export default function CommandPalette({ open, onClose, toggleTheme, dark }: Pro
             autoComplete="off"
             className="w-full bg-transparent font-mono text-sm text-ink placeholder:text-ink3 focus:outline-none"
           />
-          <kbd className="shrink-0 rounded-sm border border-line px-1.5 py-0.5 font-mono text-[0.625rem] text-ink3">
+          <kbd className="shrink-0 rounded-sm border border-line px-1.5 py-0.5 font-mono text-[0.6875rem] text-ink3">
             esc
           </kbd>
         </div>
@@ -185,7 +185,7 @@ export default function CommandPalette({ open, onClose, toggleTheme, dark }: Pro
           className="max-h-80 overflow-y-auto p-2"
         >
           {results.length === 0 && (
-            <p className="px-3 py-5 font-mono text-[0.75rem] text-ink3">
+            <p className="px-3 py-5 font-mono text-xs text-ink3">
               <span className="text-accText" aria-hidden>
                 ❯{" "}
               </span>
@@ -202,7 +202,7 @@ export default function CommandPalette({ open, onClose, toggleTheme, dark }: Pro
             return (
               <div key={cmd.id}>
                 {showSection && (
-                  <div className="px-2 pb-1 pt-2 font-mono text-[0.625rem] uppercase tracking-widest text-ink3">
+                  <div className="px-2 pb-1 pt-2 font-mono text-[0.6875rem] uppercase tracking-widest text-ink3">
                     {cmd.section === "navigate" ? "go to" : "actions"}
                   </div>
                 )}

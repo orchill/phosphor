@@ -78,12 +78,7 @@ export default function ImagesToPdf() {
     <div className="space-y-4">
       <PageHeader
         route="images"
-        description={
-          <>
-            Choose page size, margins and orientation; drag thumbnails to reorder and rotate individual images. Original
-            image data is embedded without recompression unless you opt into it.
-          </>
-        }
+        description="Drag thumbnails to reorder. Images are embedded without recompression."
       />
 
       {images.length === 0 && (

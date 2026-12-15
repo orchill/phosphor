@@ -89,12 +89,6 @@ export default function Organize() {
     <div className="space-y-4">
       <PageHeader
         route="organize"
-        description={
-          <>
-            Drag pages to reorder, rotate or remove individual pages, or select several at once. Saving produces a new
-            PDF; the source file stays untouched.
-          </>
-        }
       />
 
       {!pdf && (
@@ -119,7 +113,7 @@ export default function Organize() {
             closeLabel="Close document"
           />
           <div className="flex flex-wrap items-center gap-2 rounded-sm border border-line bg-panel p-3">
-            <span className="font-mono text-[0.75rem] text-ink2">{pages.length} page(s)</span>
+            <span className="font-mono text-xs text-ink2">{pages.length} page(s)</span>
             <span className="ml-auto flex flex-wrap items-center gap-2">
               <button onClick={() => setSelection(new Set(pages.map((p) => p.page)))} className={BTN_SECONDARY}>
                 select all

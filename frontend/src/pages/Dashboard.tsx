@@ -33,7 +33,7 @@ type EngineState = "loading" | "ok" | "missing";
 function EngineRow({ name, detail, state }: { name: string; detail: string; state: EngineState }) {
   if (state === "missing") {
     return (
-      <li className="flex items-center gap-2 font-mono text-[0.75rem]">
+      <li className="flex items-center gap-2 font-mono text-xs">
         <span className={`${DOT} bg-warn`} aria-hidden />
         <span className="shrink-0 whitespace-nowrap text-warn">{name}</span>
         <span className="truncate text-ink3" title={detail}>
@@ -49,7 +49,7 @@ function EngineRow({ name, detail, state }: { name: string; detail: string; stat
     );
   }
   return (
-    <li className="flex items-center gap-2 font-mono text-[0.75rem]">
+    <li className="flex items-center gap-2 font-mono text-xs">
       <span className={`${DOT} ${state === "ok" ? "bg-ok" : "bg-ink3"}`} aria-hidden />
       <span className="shrink-0 whitespace-nowrap text-ink">{name}</span>
       <span className="ml-auto truncate text-ink3" title={detail}>
@@ -73,7 +73,7 @@ function RecentRow({ t }: { t: TaskRecord }) {
   const inner = (
     <>
       <StatusBadge status={t.status} />
-      <span className="min-w-0 flex-1 truncate font-mono text-[0.75rem] text-ink2 group-hover:text-ink" title={t.title}>
+      <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink2 group-hover:text-ink" title={t.title}>
         {t.title}
       </span>
       <span className="shrink-0 font-mono text-[0.6875rem] text-ink3">
@@ -251,9 +251,6 @@ export default function Dashboard() {
         <EventLogPanel defaultOpen />
       </section>
 
-      <p className="col-span-12 text-xs text-ink3">
-        Only download media you have permission to save. This app does not bypass DRM or access controls.
-      </p>
     </div>
   );
 }

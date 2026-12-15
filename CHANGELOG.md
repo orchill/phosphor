@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Media downloader works with Reddit, X / Twitter, Instagram and TikTok (site-aware errors and cookie hints).
+- Instagram profile pictures at the best size Instagram allows; direct X / Reddit image links in original size.
+- Posts with several videos or images (carousels, multi-video tweets) download all items.
+- Cookies can be merged per site, so YouTube and Instagram sessions coexist.
+- Static UI is gzip-compressed and cached (immutable hashed assets); routes load on demand.
+
+### Changed
+
+- **Source quality is the default**: no H.264 forcing, no MP3 re-encode, mp4-else-mkv merge, audio-only
+  downloads no longer fetch the video stream.
+- Removed repeated explanatory copy, numbered onboarding steps and the entrance animation; 44 px touch
+  targets on touch screens; fewer font sizes; hidden tabs poll less often.
+
+### Fixed
+
+- Playlist/channel URLs no longer download every entry; only the first (or up to 20 items of one post).
+- Only the last file of a multi-file download was reported.
+- Friendly error for "no video formats found" was unreachable (shadowed by a broader match).
+- VPN/proxy clients that answer DNS with 198.18.0.0/15 no longer trip the SSRF guard.
+- Cookie help steps were numbered 1-4 and then 1 again.
+
 ## 1.3.0
 
 Bug-fix and visual-overhaul release. Item IDs (B*, V*, F*) refer to the handoff

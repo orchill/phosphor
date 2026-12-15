@@ -48,7 +48,7 @@ export default function FileCard({ file, onRemove, draggable, badge, onDragStart
           {file.kind === "pdf" && ` - ${file.pages} pages`}
           {file.kind === "image" && file.width ? ` - ${file.width}x${file.height}` : ""}
           {badge && (
-            <span className="ml-1 rounded-sm bg-acc/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-accText">
+            <span className="ml-1 rounded-sm bg-acc/10 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-accText">
               {badge}
             </span>
           )}

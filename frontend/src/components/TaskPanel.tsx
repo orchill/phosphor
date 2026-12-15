@@ -28,6 +28,7 @@ const KIND_LABELS: Record<string, string> = {
   pdf_to_images: "PDF to images",
   media_video: "Video download",
   media_audio: "Audio download",
+  media_image: "Picture download",
 };
 
 /** File extension for the badge ("report.PDF" -> "pdf"; no extension -> "file"). */
@@ -84,7 +85,7 @@ function ProgressBar({
             <div className="h-full bg-info transition-[width] duration-300" style={{ width: `${proc * 100}%` }} />
           </div>
         </div>
-        <p className="mt-1 flex justify-between font-mono text-[0.625rem] text-ink3">
+        <p className="mt-1 flex justify-between font-mono text-[0.6875rem] text-ink3">
           <span>download {Math.round(dl * 100)}%</span>
           <span>process {Math.round(proc * 100)}%</span>
         </p>
@@ -288,10 +289,10 @@ export default function TaskPanel({
           <ul className="mt-1.5 space-y-1.5">
             {(task.result?.outputs || []).map((o) => (
               <li key={o.path} className="flex flex-wrap items-center gap-2 rounded-sm bg-elev/60 px-3 py-2">
-                <span className="rounded-sm border border-line bg-base px-1.5 py-0.5 font-mono text-[0.625rem] font-semibold uppercase text-accText">
+                <span className="rounded-sm border border-line bg-base px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase text-accText">
                   {extOf(o.name)}
                 </span>
-                <span className="min-w-0 flex-1 truncate font-mono text-[0.75rem] text-ink" title={o.name}>
+                <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink" title={o.name}>
                   {o.name}
                 </span>
                 <span className="font-mono text-[0.6875rem] text-ink3">{humanSize(o.size)}</span>

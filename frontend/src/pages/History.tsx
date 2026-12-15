@@ -25,6 +25,7 @@ const KIND_LABELS: Record<string, string> = {
   pdf_to_images: "PDF->imgs",
   media_video: "Video",
   media_audio: "Audio",
+  media_image: "Picture",
 };
 const FILTERS: (TaskStatus | "all")[] = ["all", "completed", "failed", "cancelled", "running"];
 
@@ -89,7 +90,6 @@ export default function History() {
     <div className="space-y-4">
       <PageHeader
         route="history"
-        description="Outputs are kept in your output folder until you delete them."
         actions={
           <>
             <button onClick={refresh} className={BTN_SECONDARY}>
@@ -174,7 +174,7 @@ export default function History() {
                 <div key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-3.5">
                   <StatusBadge status={t.status} />
                   <span
-                    className="min-w-0 flex-1 basis-56 truncate font-mono text-[13px] font-medium text-ink"
+                    className="min-w-0 flex-1 basis-56 truncate font-mono text-sm font-medium text-ink"
                     title={t.title}
                   >
                     {t.title}

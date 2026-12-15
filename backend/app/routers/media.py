@@ -15,7 +15,9 @@ from pydantic import BaseModel
 
 from ..config import COOKIE_BROWSERS, ConfigError, get_config
 from ..security import ValidationError, validate_media_url
-from ..services import cookie_store, media_service
+from ..services import cookie_store, image_service, media_service
+from ..services.sites import (COOKIE_DOMAINS, MAX_GALLERY_ITEMS, SITE_LABELS, detect_site,
+                              instagram_profile_username)
 from ..tasks import TaskManager
 
 router = APIRouter()
@@ -82,6 +84,7 @@ class CookiePrefsIn(BaseModel):
     browser: str = ""                      # used when source == browser
     cookies_text: str | None = None        # used when source == file
     domain: str = cookie_store.HEADER_COOKIE_DEFAULT_DOMAIN
+    merge: bool = False                    # keep cookies of other sites already stored
 
 
 @router.put("/media/cookies")
@@ -120,6 +123,12 @@ async def put_cookies(body: CookiePrefsIn):
     tmp = path.with_name("cookies.txt.tmp")
     try:
         with _cookie_file_lock:
+            if body.merge and path.is_file():
+                try:
+                    content = cookie_store.merge_documents(
+                        path.read_text(encoding="utf-8"), content)
+                except (OSError, ValidationError) as exc:
+                    raise HTTPException(400, str(exc))
             tmp.write_text(content, encoding="utf-8")
             os.replace(tmp, path)
             try:
@@ -171,6 +180,23 @@ async def test_cookies():
 
 
 # ------------------------------------------------------------- info
+def _picture_info(kind: str, title: str, uploader: str, thumb: str, url: str,
+                  detail: str, extra: dict | None = None) -> dict:
+    """Info record for a still image (no yt-dlp formats)."""
+    return {
+        "kind": kind, "id": "", "title": title, "uploader": uploader,
+        "duration": None, "thumbnail": thumb, "is_live": False,
+        "extractor": "Instagram" if "instagram" in url else "image",
+        "webpage_url": url, "formats": [], "video_formats": [], "audio_formats": [],
+        "signed_out_fallback": False, "site": detect_site(url),
+        "site_label": SITE_LABELS.get(detect_site(url), ""),
+        "cookie_domain": COOKIE_DOMAINS.get(detect_site(url), ""),
+        "entry_count": 1, "is_gallery": False, "max_items": 1,
+        "best": {"height": None, "fps": None, "vcodec": "", "audio_ext": "", "abr": None},
+        "detail": detail, **(extra or {}),
+    }
+
+
 @router.get("/media/info")
 async def media_info(url: str):
     cfg = get_config()
@@ -179,10 +205,34 @@ async def media_info(url: str):
         url = await asyncio.to_thread(validate_media_url, url)
     except ValidationError as exc:
         raise HTTPException(400, str(exc))
+
+    username = instagram_profile_username(url)
+    if username:
+        try:
+            found = await asyncio.to_thread(
+                image_service.lookup_instagram_profile_pic, cfg, username)
+        except image_service.ImageError as exc:
+            raise HTTPException(502, str(exc))
+        except ValidationError as exc:
+            raise HTTPException(400, str(exc))
+        size = (f"{found['width']} px" if found["width"] else "")
+        full_size = found["width"] >= 640
+        return _picture_info(
+            "profile_picture", f"@{found['username']} - profile picture",
+            found["full_name"] or f"@{found['username']}", found["url"], url,
+            (size + (" (full size)" if full_size else
+                     " - sign in with your Instagram cookies for the full-size picture")).strip(),
+            {"username": found["username"], "width": found["width"]})
+    if image_service.is_direct_image_url(url):
+        return _picture_info("image", url.rsplit("/", 1)[-1].split("?")[0][:80] or "image",
+                             "", image_service.source_image_url(url), url,
+                             "original size")
+
     try:
         info = await media_service.fetch_info(cfg, url)
     except RuntimeError as exc:
         raise HTTPException(502, str(exc))
+    info["kind"] = "video"
     max_hours = int(cfg.get("max_duration_hours") or 0)
     duration = info.get("duration")
     if max_hours > 0 and duration and duration > max_hours * 3600:
@@ -200,15 +250,25 @@ class FormatIds(BaseModel):
 class MediaDownloadIn(BaseModel):
     url: str
     mode: str = "video"                    # video | audio
-    video_format: str = "mp4"              # mp4 | best  (video mode)
-    audio_format: str = "mp3"              # mp3 | m4a | best (audio mode)
+    video_format: str = "best"             # best (source: mp4, else mkv) | mp4
+    audio_format: str = "best"             # best (source, no re-encode) | mp3 | m4a
     audio_quality: int | None = None       # kbps: 320/256/192/128/96/64
     height: int | None = None              # resolution cap for video mode
-    prefer_h264: bool = True
+    prefer_h264: bool = False              # opt-in: trades resolution/quality for compatibility
+    max_items: int = 1                     # carousel / multi-video posts: items to fetch
     format_ids: FormatIds | None = None    # advanced: explicit ids from /media/info
     video_id: str = ""
     title: str = ""
     is_live: bool = False
+
+
+def _image_runner(cfg, params: dict):
+    async def runner(rec):
+        try:
+            return await image_service.image_task(rec, cfg, params)
+        except image_service.ImageError as exc:
+            raise RuntimeError(str(exc)) from None
+    return runner
 
 
 @router.post("/media/download")
@@ -230,8 +290,13 @@ async def media_download(request: Request, body: MediaDownloadIn):
     vid = body.video_id if re.fullmatch(r"[A-Za-z0-9_\-\.]{1,64}", body.video_id or "") else ""
     title = re.sub(r"[\r\n\t]+", " ", (body.title or ""))[:120]
 
+    max_items = max(1, min(int(body.max_items or 1), MAX_GALLERY_ITEMS))
+    if max_items > 1:
+        body.format_ids = None             # ids differ per item: use the automatic best
+
     params = {
         "url": url,
+        "max_items": max_items,
         "mode": body.mode,
         "video_format": body.video_format,
         "audio_format": body.audio_format,
@@ -245,6 +310,19 @@ async def media_download(request: Request, body: MediaDownloadIn):
         "merge": True,
     }
     tm = _tm(request)
+
+    # Still images yt-dlp cannot fetch: Instagram profile pictures and direct
+    # CDN image links. Always saved at source quality.
+    username = instagram_profile_username(url)
+    if username or image_service.is_direct_image_url(url):
+        cfg.ensure_dirs()
+        temp_dir = Path(tempfile.mkdtemp(prefix="media_image-", dir=cfg.tmp_dir))
+        img_params = {"username": username} if username else {"url": url}
+        task_id = tm.submit(
+            "media_image", f"Download: {title or (('@' + username) if username else url[:60])}",
+            _image_runner(cfg, img_params), meta={"mode": "image"}, temp_dir=temp_dir)
+        return {"task_id": task_id}
+
     kind = "media_audio" if body.mode == "audio" else "media_video"
     # Private temp dir per download: partial/intermediate files never mix
     # with other tasks'. The task manager removes it when the task ends.

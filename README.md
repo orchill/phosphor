@@ -18,10 +18,16 @@ yt-dlp — everything processed locally, nothing sent to a cloud.
 
 **Media downloader** (powered by yt-dlp + FFmpeg):
 
-- Paste a URL → title, thumbnail, duration and all available formats
-- MP4 video or MP3/M4A audio, resolution presets, live progress with speed/ETA
-- Cancel anytime; partial files are cleaned up automatically
-- **Cookies / Sign-in** tab for YouTube's bot check (your own session)
+- **YouTube, Reddit, X / Twitter, Instagram, TikTok** and every other site yt-dlp supports
+- **Source quality by default**: best video + best audio, merged without re-encoding
+  (MP4 when the streams fit, otherwise MKV); audio is saved untouched. MP3/M4A
+  conversion, a resolution cap and an H.264 compatibility mode are opt-in
+- Posts with several videos (Instagram carousels, multi-video tweets) download whole
+- **Instagram profile pictures**: paste a profile link. Signed out Instagram only
+  shows 150 px; with your cookies the full-size (up to 1080 px) picture is fetched
+- Direct image links from X (`pbs.twimg.com`) and Reddit (`i.redd.it`) are saved in original size
+- Live progress with speed/ETA; cancel anytime, partial files are cleaned up
+- **Cookies / Sign-in** tab for sites that want a login (several sites at once)
 
 **Everything else:**
 
@@ -56,19 +62,20 @@ yt-dlp — everything processed locally, nothing sent to a cloud.
 `scripts\setup.bat` does setup only; `scripts\stop.bat` stops the app and kills
 running downloads.
 
-## YouTube sign-in (cookies)
+## Sign-in (cookies)
 
-YouTube often answers anonymous automated requests with *"Sign in to confirm
-you're not a bot"*. The fix is the app's **Media Downloader → Cookies /
-Sign-in** tab: it sends the cookies of **your own logged-in browser session**
-(the officially supported yt-dlp mechanism — you are just authenticated as
-yourself).
+YouTube answers anonymous requests with *"Sign in to confirm you're not a bot"*;
+Reddit, Instagram and X increasingly require a login for many posts. The fix is
+the app's **Media Downloader → Cookies / Sign-in** tab: it sends the cookies of
+**your own logged-in browser session** (the officially supported yt-dlp
+mechanism — you are just authenticated as yourself).
 
-1. Log in to youtube.com, export the site's cookies with an extension
+1. Log in to the site, export its cookies with an extension
    ("Get cookies.txt LOCALLY"), or copy the `Cookie:` header line from devtools.
-2. Paste into the Cookies tab and save — or pick **browser cookies** mode
-   (close that browser fully first).
-3. **Test sign-in** verifies it.
+2. Paste into the Cookies tab and save — leave **keep cookies already saved for
+   other sites** ticked to sign in to several sites — or pick **browser cookies**
+   mode (close that browser fully first).
+3. **Test sign-in** verifies it (against a public YouTube video).
 
 Cookies are stored only in `data/cookies.txt`, never logged and never shown.
 Treat that file like a password; use **Clear cookies** before sharing the folder.
@@ -116,7 +123,10 @@ cd frontend && npm run format           :: Prettier (format:check to verify)
 - Compression targets raster images; text-only PDFs may shrink little (the app
   keeps the original and says so).
 - Image extraction exports raster images only; no OCR, forms or annotations.
-- Playlists are limited to their first entry; cookies are stored in plain text
+- Playlists, channels and profiles download only their first entry (a post with
+  up to 20 items is the exception); Instagram, X and Reddit *photo* posts are not
+  supported by yt-dlp — only videos, Instagram profile pictures and direct image
+  links; cookies are stored in plain text
   (the format yt-dlp requires) with ACL hardening on Windows.
 
 ## Troubleshooting
@@ -124,7 +134,9 @@ cd frontend && npm run format           :: Prettier (format:check to verify)
 | Problem | Fix |
 |---|---|
 | "FFmpeg was not found" | `winget install Gyan.FFmpeg`, restart the app, or set the path in Settings |
-| YouTube: "sign-in / bot verification" | Cookies / Sign-in tab — see above |
+| "sign-in / bot verification", "login required" | Cookies / Sign-in tab — see above |
+| Instagram profile picture is only 150 px | Add your Instagram cookies for the full-size picture |
+| Downloads fail through a VPN / proxy client | `198.18.0.0/15` fake-IP DNS answers are accepted; update yt-dlp if a site still blocks you |
 | Cookies worked, now failing | Sessions expire — re-export fresh cookies |
 | Port already in use | `scripts\stop.bat`, or change `port` in `config.json` |
 | UI shows "API running" | Rebuild the UI: `cd frontend && npm install && npm run build`, restart |

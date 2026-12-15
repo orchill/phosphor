@@ -50,12 +50,7 @@ export default function ExtractImages() {
     <div className="space-y-4">
       <PageHeader
         route="extract"
-        description={
-          <>
-            Exports the embedded raster images (photos, figures) at their stored resolution, in their original format
-            when possible. Vector graphics are not raster images and are skipped.
-          </>
-        }
+        description="Original resolution and format; vector graphics are skipped."
       />
 
       {!pdf && (

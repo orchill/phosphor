@@ -10,7 +10,7 @@ test.describe("global task tray", () => {
     await page.locator("#mediaurl").fill(STUB_URL);
     await page.getByRole("button", { name: /fetch info/i }).click();
     await expect(page.getByRole("heading", { name: "E2E Stub Video" })).toBeVisible({ timeout: 45_000 });
-    await page.getByRole("button", { name: /download best/i }).click();
+    await page.getByRole("button", { name: /download source/i }).click();
 
     // leave the Media page: the page's own panel unmounts, the tray must not
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "home" }).click();

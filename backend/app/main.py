@@ -9,6 +9,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -113,11 +114,28 @@ async def unhandled_handler(_req: Request, exc: Exception):
         "detail": "Internal server error - the details were written to data/logs/app.log"})
 
 
+class CachedStatic(StaticFiles):
+    """Static UI with sane caching: Vite's hashed /assets/* never change, so
+    they are cached for a year; the entry points are revalidated every time so
+    a rebuilt UI shows up on reload."""
+
+    async def get_response(self, path, scope):
+        resp = await super().get_response(path, scope)
+        if resp.status_code == 200:
+            immutable = path.replace("\\", "/").startswith("assets/")
+            resp.headers["Cache-Control"] = (
+                "public, max-age=31536000, immutable" if immutable else "no-cache")
+        return resp
+
+
 # Serve the built React UI (frontend/dist). API routes are registered above
-# and therefore take precedence over the static mount.
+# and therefore take precedence over the static mount. Only the static UI is
+# gzip-compressed (JS/CSS shrink ~3x); API responses and downloaded media are
+# left alone.
 _DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if _DIST.exists() and (_DIST / "index.html").exists():
-    app.mount("/", StaticFiles(directory=str(_DIST), html=True), name="ui")
+    app.mount("/", GZipMiddleware(CachedStatic(directory=str(_DIST), html=True), minimum_size=1024),
+              name="ui")
 else:
     @app.get("/")
     async def _no_ui():

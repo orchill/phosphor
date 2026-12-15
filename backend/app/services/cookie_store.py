@@ -207,3 +207,24 @@ def summarize_file(path: Path) -> dict:
     result["cookie_count"] = count
     result["domains"] = domains[:20]
     return result
+
+
+def merge_documents(existing: str, new: str) -> str:
+    """Combine two Netscape documents; a cookie in `new` replaces the same
+    (domain, path, name) in `existing`. Lets users sign in to several sites
+    (YouTube, Instagram, X, ...) one paste at a time."""
+    def rows(text: str) -> dict[tuple[str, str, str], str]:
+        out: dict[tuple[str, str, str], str] = {}
+        for line in text.splitlines():
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            f = line.split("\t")
+            if len(f) >= 6:
+                out[(f[0], f[2], f[5])] = line
+        return out
+    merged = rows(existing)
+    merged.update(rows(new))
+    if len(merged) > MAX_COOKIES:
+        raise _err(f"Too many cookies after merging (limit {MAX_COOKIES}) - clear the "
+                   "stored cookies first or paste a smaller export.")
+    return "# Netscape HTTP Cookie File\n" + "\n".join(merged.values()) + "\n"

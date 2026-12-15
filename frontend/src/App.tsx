@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   Combine,
@@ -31,17 +31,20 @@ import CommandPalette from "./components/CommandPalette";
 import Onboarding from "./components/Onboarding";
 import { Kbd } from "./components/primitives";
 import Dashboard from "./pages/Dashboard";
-import PdfTools from "./pages/PdfTools";
-import Merge from "./pages/Merge";
-import ImagesToPdf from "./pages/ImagesToPdf";
-import Organize from "./pages/Organize";
-import Split from "./pages/Split";
-import Compress from "./pages/Compress";
-import ExtractImages from "./pages/ExtractImages";
-import PdfToImages from "./pages/PdfToImages";
-import Media from "./pages/Media";
-import History from "./pages/History";
-import SettingsPage from "./pages/Settings";
+
+// Everything except the landing page loads on demand: the first paint ships
+// only the shell and the dashboard.
+const PdfTools = lazy(() => import("./pages/PdfTools"));
+const Merge = lazy(() => import("./pages/Merge"));
+const ImagesToPdf = lazy(() => import("./pages/ImagesToPdf"));
+const Organize = lazy(() => import("./pages/Organize"));
+const Split = lazy(() => import("./pages/Split"));
+const Compress = lazy(() => import("./pages/Compress"));
+const ExtractImages = lazy(() => import("./pages/ExtractImages"));
+const PdfToImages = lazy(() => import("./pages/PdfToImages"));
+const Media = lazy(() => import("./pages/Media"));
+const History = lazy(() => import("./pages/History"));
+const SettingsPage = lazy(() => import("./pages/Settings"));
 
 // ---------------------------------------------------------------- layout
 // Overview pages use the wide column; single-form tools stay narrow so their
@@ -141,7 +144,7 @@ function ToastHost({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: number)
           <div
             key={t.id}
             role="alert"
-            className={`flex select-text items-start gap-2 rounded border bg-panel px-3.5 py-3 font-mono text-[0.8125rem] text-ink shadow-lg
+            className={`flex select-text items-start gap-2 rounded border bg-panel px-3.5 py-3 font-mono text-sm text-ink shadow-lg
               ${t.kind === "error" ? "border-bad/50" : t.kind === "success" ? "border-acc/50" : "border-line"}`}
           >
             <span className={`shrink-0 font-semibold ${prefix.cls}`}>{prefix.text}:</span>
@@ -213,7 +216,7 @@ function GroupHeader({
   collapsible?: boolean;
 }) {
   const cls =
-    "mb-1 mt-4 flex w-full items-center px-2 font-mono text-[0.625rem] font-medium uppercase tracking-widest text-ink3";
+    "mb-1 mt-4 flex w-full items-center px-2 font-mono text-[0.6875rem] font-medium uppercase tracking-widest text-ink3";
   if (!collapsible) {
     return <div className={cls}>{label}</div>;
   }
@@ -391,7 +394,7 @@ function Header({
         onClick={openPalette}
         aria-label="Open command palette"
         title="Command palette (Ctrl+K)"
-        className="ml-auto hidden w-full min-w-[9rem] max-w-sm items-center gap-2 rounded-sm border border-line bg-base px-2.5 py-1.5 text-left font-mono text-[0.75rem] text-ink3 transition-colors hover:border-ink3 hover:text-ink2 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc sm:flex"
+        className="ml-auto hidden w-full min-w-[9rem] max-w-sm items-center gap-2 rounded-sm border border-line bg-base px-2.5 py-1.5 text-left font-mono text-xs text-ink3 transition-colors hover:border-ink3 hover:text-ink2 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc sm:flex"
       >
         <Search size={14} className="shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate">search or run a command…</span>
@@ -525,7 +528,9 @@ export default function App() {
             <div className="flex min-h-0 flex-1">
               <Sidebar info={info} />
               <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6 focus:outline-none">
-                <div className={`mx-auto ${CONTENT_WIDTH[route]}`}>{page}</div>
+                <div className={`mx-auto ${CONTENT_WIDTH[route]}`}>
+                  <Suspense fallback={null}>{page}</Suspense>
+                </div>
               </main>
             </div>
             <ToastHost toasts={toasts} dismiss={dismiss} />

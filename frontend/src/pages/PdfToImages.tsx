@@ -70,12 +70,6 @@ export default function PdfToImages() {
     <div className="space-y-4">
       <PageHeader
         route="toimages"
-        description={
-          <>
-            Render pages to PNG (lossless) or JPG at the chosen DPI. Select specific pages if you do not need the whole
-            document; multiple outputs arrive as a ZIP.
-          </>
-        }
       />
 
       {!pdf && (

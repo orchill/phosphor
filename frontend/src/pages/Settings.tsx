@@ -110,12 +110,6 @@ export default function SettingsPage() {
     <div className="space-y-4">
       <PageHeader
         route="settings"
-        description={
-          <>
-            Preferences are stored in <code className="font-mono text-xs">config.json</code>. Network changes need an
-            application restart.
-          </>
-        }
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -175,7 +169,7 @@ export default function SettingsPage() {
                       saveDensity(id);
                       setDensity(id);
                     }}
-                    className={`flex-1 rounded-sm border px-3 py-2 text-left font-mono text-[12px] transition-colors ${
+                    className={`flex-1 rounded-sm border px-3 py-2 text-left font-mono text-xs transition-colors ${
                       density === id ? "border-acc bg-acc/10 text-accText" : "border-line text-ink2 hover:border-ink3"
                     }`}
                   >
@@ -184,11 +178,8 @@ export default function SettingsPage() {
                   </button>
                 ))}
               </div>
-              <p className="mt-1.5 text-[0.6875rem] text-ink3">
-                Applies immediately. Stored per browser, like the theme.
-              </p>
             </div>
-            <Field label="accent" hint="Phosphor colour: P1 green, P3 amber, P4 ice. Applies immediately.">
+            <Field label="accent">
               <Tabs<Accent>
                 label="Accent colour"
                 semantics="radio"
@@ -240,10 +231,7 @@ export default function SettingsPage() {
           </Section>
 
           <Section title="network">
-            <p className="-mt-2 text-xs text-ink3">
-              Requires an application restart. Keep the loopback address unless you understand the risk of exposing the
-              app to your network.
-            </p>
+            <p className="-mt-2 text-xs text-ink3">Needs a restart. Keep 127.0.0.1 unless you trust your network.</p>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className={LABEL} htmlFor="host">

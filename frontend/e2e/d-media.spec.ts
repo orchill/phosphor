@@ -8,7 +8,7 @@ const STUB_URL = "https://93.184.216.34/e2e.mp4"; // global IP literal, never fe
 async function fetchInfo(page: import("@playwright/test").Page) {
   await page.goto("/#/media");
   await page.locator("#mediaurl").fill(STUB_URL);
-  await page.getByRole("button", { name: "Fetch info" }).click();
+  await page.getByRole("button", { name: /fetch info/i }).click();
   await expect(page.getByRole("heading", { name: "E2E Stub Video" })).toBeVisible({
     timeout: 45_000,
   });
@@ -55,16 +55,16 @@ test.describe("media downloader (stub yt-dlp, no network)", () => {
     await fetchInfo(page);
     await expect(page.getByText("Stub Channel")).toBeVisible();
     await expect(page.getByText(/12:12|0:12/)).toBeVisible(); // duration formatting
-    await expect(page.getByText(/formats available/i)).toBeVisible();
-    await expect(page.getByRole("tab", { name: /video \(mp4\)/i })).toBeVisible();
-    await expect(page.getByRole("tab", { name: /audio \(mp3/i })).toBeVisible();
+    await expect(page.getByText(/source:/i)).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^video$/i })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^audio$/i })).toBeVisible();
     await expect(page.getByText("advanced options")).toBeVisible(); // progressive disclosure
   });
 
   test("download runs as a task with progress and a downloadable output", async ({ page }) => {
     await fetchInfo(page);
-    await page.getByRole("button", { name: /Download best/i }).click();
-    await expect(page.getByText("Download started.")).toBeVisible();
+    await page.getByRole("button", { name: /download source/i }).click();
+    await expect(page.getByText("Download started")).toBeVisible();
     // the task panel shows live stage/progress, then completes
     await expect(page.getByText("completed", { exact: true })).toBeVisible({ timeout: 45_000 });
     // the output row offers the file for download with its size
@@ -83,8 +83,8 @@ test.describe("media downloader (stub yt-dlp, no network)", () => {
   test("a queued download can be cancelled", async ({ page, request }) => {
     await waitUntilIdle(request);
     await fetchInfo(page);
-    await page.getByRole("button", { name: /Download best/i }).click(); // occupies the single slot
-    await page.getByRole("button", { name: /Download best/i }).click(); // queued behind it
+    await page.getByRole("button", { name: /download source/i }).click(); // occupies the single slot
+    await page.getByRole("button", { name: /download source/i }).click(); // queued behind it
     await expect(page.getByText("queued", { exact: true })).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: "Cancel task" }).click();
     await expect(page.getByText("cancelled", { exact: true })).toBeVisible({ timeout: 10_000 });
@@ -94,7 +94,7 @@ test.describe("media downloader (stub yt-dlp, no network)", () => {
     test.setTimeout(120_000);
     await waitUntilIdle(request);
     await fetchInfo(page);
-    await page.getByRole("button", { name: /Download best/i }).click();
+    await page.getByRole("button", { name: /download source/i }).click();
     // wait until THIS task is actually running (not queued behind a leftover)
     await expect
       .poll(async () => latestTaskStatus(request), { timeout: 20_000 })

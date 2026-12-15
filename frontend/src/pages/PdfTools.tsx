@@ -83,7 +83,6 @@ export default function PdfTools() {
     <div className="space-y-5">
       <PageHeader
         route="pdftools"
-        description="Every operation writes new files to your output folder - original documents are never modified."
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -107,9 +106,6 @@ export default function PdfTools() {
           </div>
         ))}
       </div>
-      <p className="font-mono text-[0.6875rem] text-ink3">
-        tip: press a number key to open a tool, or <Kbd>Ctrl</Kbd> <Kbd>K</Kbd> to search.
-      </p>
     </div>
   );
 }

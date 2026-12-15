@@ -20,6 +20,8 @@ export interface TaskPoll {
 /** Give up after this many consecutive 404s. */
 export const MAX_NOT_FOUND = 3;
 const POLL_MS = 800;
+/** A hidden tab only needs to notice that a task finished. */
+const POLL_HIDDEN_MS = 4000;
 
 const EMPTY: TaskPoll = { task: null, error: null, gone: false };
 
@@ -91,7 +93,8 @@ async function poll(id: string) {
     return;
   }
   // back off 2s -> 10s while failing so a dead server is not hammered
-  const delay = e.failures > 0 ? Math.min(2000 * e.failures, 10_000) : POLL_MS;
+  const base = document.visibilityState === "hidden" ? POLL_HIDDEN_MS : POLL_MS;
+  const delay = e.failures > 0 ? Math.min(2000 * e.failures, 10_000) : base;
   e.timer = setTimeout(() => poll(id), delay);
 }
 

@@ -14,7 +14,7 @@ export function Kbd({
   return (
     <kbd
       {...rest}
-      className={`inline-flex min-w-[1.375rem] items-center justify-center rounded-sm border border-line bg-elev px-1.5 py-0.5 font-mono text-[0.625rem] font-medium leading-none text-ink2 ${className}`}
+      className={`inline-flex min-w-[1.375rem] items-center justify-center rounded-sm border border-line bg-elev px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium leading-none text-ink2 ${className}`}
     >
       {children}
     </kbd>

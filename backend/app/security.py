@@ -134,6 +134,13 @@ def validate_rotation(deg: int) -> int:
 
 
 # ------------------------------------------------------------------ URLs
+# 198.18.0.0/15 is the "benchmarking" range that VPN / proxy clients (Clash,
+# sing-box, Surge ...) hand out as fake DNS answers while tunnelling. Blocking
+# it made every download fail for people on such a setup; it is not routable
+# to anything on the local network, so it is safe to allow.
+_FAKE_IP_NET = ipaddress.ip_network("198.18.0.0/15")
+
+
 def validate_media_url(url: str) -> str:
     """Validate a media URL before handing it to yt-dlp.
 
@@ -172,7 +179,7 @@ def validate_media_url(url: str) -> str:
             ip = ipaddress.ip_address(info[4][0])
         except ValueError:
             continue
-        if not ip.is_global:
+        if not ip.is_global and ip not in _FAKE_IP_NET:
             raise ValidationError(
                 "Access to private/loopback network addresses is blocked for security reasons")
     return url

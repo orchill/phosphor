@@ -176,15 +176,15 @@ html[data-crt="subtle"]::after {
   }
 }
 
-/* subtle page enter */
-@keyframes pms-fade {
-  from {
-    opacity: 0;
-    transform: translateY(2px);
+/* touch screens: every control is at least 44px tall */
+@media (pointer: coarse) {
+  button,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]),
+  [role="tab"],
+  [role="radio"] {
+    min-height: 44px;
   }
-}
-#main > div {
-  animation: pms-fade 140ms ease-out;
 }
 
 /* honor the OS "reduce motion" setting: kill animations and transitions */

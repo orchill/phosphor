@@ -26,7 +26,7 @@ test.describe("task polling", () => {
     await page.locator("#mediaurl").fill(STUB_URL);
     await page.getByRole("button", { name: "Fetch info" }).click();
     await expect(page.getByRole("heading", { name: "E2E Stub Video" })).toBeVisible({ timeout: 45_000 });
-    await page.getByRole("button", { name: /Download best/i }).click();
+    await page.getByRole("button", { name: /download source/i }).click();
 
     const gone = page.getByTestId("task-gone");
     await expect(gone).toContainText(/no longer exists/i, { timeout: 15_000 });

@@ -95,12 +95,6 @@ export default function Split() {
     <div className="space-y-4">
       <PageHeader
         route="split"
-        description={
-          <>
-            Extract selected pages into a single document, or split a PDF into several files. Multiple outputs are
-            delivered as a ZIP archive.
-          </>
-        }
       />
 
       {!pdf && (

@@ -69,12 +69,7 @@ export default function Compress() {
     <div className="space-y-4">
       <PageHeader
         route="compress"
-        description={
-          <>
-            Downscales oversized embedded images and re-encodes them as JPEG. The tool reports the real output size
-            after processing; if the file is already optimized, the original is kept.
-          </>
-        }
+        description="Keeps the original when the file cannot get smaller."
       />
 
       {!pdf && (

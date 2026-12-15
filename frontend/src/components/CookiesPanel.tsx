@@ -7,10 +7,19 @@ import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT, LABEL } from "../u
 
 type Mode = "none" | "file" | "browser";
 
+/** Domain used when the pasted text is a bare `Cookie:` header. */
+const SITE_DOMAINS: [string, string][] = [
+  [".youtube.com", "YouTube"],
+  [".instagram.com", "Instagram"],
+  [".x.com", "X / Twitter"],
+  [".reddit.com", "Reddit"],
+  [".tiktok.com", "TikTok"],
+];
+
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <li className="flex gap-2">
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-acc/10 text-[0.625rem] font-bold text-accText">
+      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-acc/10 text-[0.6875rem] font-bold text-accText">
         {n}
       </span>
       <span>{children}</span>
@@ -30,6 +39,7 @@ export default function CookiesPanel({
   const [browser, setBrowser] = useState("chrome");
   const [text, setText] = useState("");
   const [domain, setDomain] = useState(".youtube.com");
+  const [merge, setMerge] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -55,7 +65,7 @@ export default function CookiesPanel({
         await saveCookiePrefs({ source: "browser", browser });
         toast.push("success", `Will use cookies from ${browser}.`);
       } else {
-        await saveCookiePrefs({ source: "file", cookies_text: text, domain });
+        await saveCookiePrefs({ source: "file", cookies_text: text, domain, merge });
         toast.push("success", "Cookies saved locally - sign-in enabled.");
         setText("");
       }
@@ -114,8 +124,8 @@ export default function CookiesPanel({
         <div className="flex flex-wrap items-center gap-3">
           <Cookie size={22} className={active ? "text-ok" : "text-ink3"} />
           <div className="min-w-0 flex-1">
-            <h3 className="font-mono text-[13px] font-semibold uppercase tracking-[0.08em] text-ink">sign-in status</h3>
-            <p className="mt-0.5 flex items-center gap-2 font-mono text-[12px] text-ink2">
+            <h3 className="font-mono text-sm font-semibold uppercase tracking-[0.08em] text-ink">sign-in status</h3>
+            <p className="mt-0.5 flex items-center gap-2 font-mono text-xs text-ink2">
               <span className={`inline-block h-1.5 w-1.5 rounded-[2px] ${active ? "bg-ok" : "bg-ink3"}`} aria-hidden />
               {statusText}
             </p>
@@ -131,17 +141,11 @@ export default function CookiesPanel({
 
       {/* explanation */}
       <div className={`${CARD} space-y-3 p-4 text-sm leading-relaxed text-ink`}>
-        <h3 className="font-semibold text-ink">Why does YouTube ask to &quot;confirm you&apos;re not a bot&quot;?</h3>
+        <h3 className="font-semibold text-ink">When do I need this?</h3>
         <p>
-          When YouTube sees automated, signed-out requests (especially from VPNs or cloud IPs) it asks for verification
-          and blocks the download. The reliable, officially supported fix is to{" "}
-          <strong className="text-ink">sign in with your own account</strong>: yt-dlp then sends your session cookies
-          exactly like your browser does. This is normal authentication, not a bypass - content you cannot access while
-          signed in (private, members-only, DRM) stays inaccessible.
-        </p>
-        <p className="text-xs text-ink2">
-          Two ways to sign in below: let yt-dlp read cookies straight from your browser, or paste an exported cookies
-          file.
+          YouTube&apos;s bot check, age-restricted videos, and posts on Instagram, X, Reddit or TikTok that need a login.
+          Sending <strong className="text-ink">your own session cookies</strong> is ordinary sign-in: what you cannot
+          open in your browser stays closed. Instagram profile pictures also come in full size when you are signed in.
         </p>
       </div>
 
@@ -190,8 +194,7 @@ export default function CookiesPanel({
                 yt-dlp cannot read it.
               </li>
               <li>
-                Sign in to youtube.com in that browser at least once, and only select a browser you actually use for
-                YouTube.
+                Sign in to the site in that browser at least once.
               </li>
               <li>
                 On Windows, Chrome/Edge cookies are encrypted per user - run the app under the same Windows user as the
@@ -215,38 +218,50 @@ export default function CookiesPanel({
                 spellCheck={false}
                 autoComplete="off"
                 placeholder={
-                  "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1900000000\tSID\t...\n\n-- or a single line: --\nVISITOR_INFO1_LIVE=...; SID=...; HSID=..."
+                  "# Netscape HTTP Cookie File\n.example.com\tTRUE\t/\tTRUE\t1900000000\tNAME\t...\n\n-- or a single line: --\nNAME=...; OTHER=..."
                 }
                 className={`${INPUT} mt-1 font-mono text-xs`}
               />
             </div>
-            <div>
-              <label className={LABEL} htmlFor="cookiedomain">
-                Cookie domain (only used for header-style input - leave as .youtube.com for YouTube)
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className={LABEL} htmlFor="cookiedomain">
+                  site (for a pasted Cookie header)
+                </label>
+                <select
+                  id="cookiedomain"
+                  value={domain}
+                  onChange={(e) => setDomain(e.target.value)}
+                  className={`${INPUT} mt-1`}
+                >
+                  {SITE_DOMAINS.map(([d, l]) => (
+                    <option key={d} value={d}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <label className="flex items-end gap-2 pb-2 text-sm text-ink">
+                <input type="checkbox" checked={merge} onChange={(e) => setMerge(e.target.checked)} className="accent-acc" />
+                keep cookies already saved for other sites
               </label>
-              <input
-                id="cookiedomain"
-                value={domain}
-                onChange={(e) => setDomain(e.target.value)}
-                className={`${INPUT} mt-1 font-mono text-xs`}
-              />
             </div>
             <details className="rounded-sm bg-elev p-3 text-xs text-ink2">
               <summary className="cursor-pointer font-medium text-ink">How do I get my cookies? (2 ways)</summary>
               <ol className="mt-2 space-y-2">
-                <Step n={1}>Log in to youtube.com in your normal browser.</Step>
+                <Step n={1}>Log in to the site in your normal browser.</Step>
                 <Step n={2}>
                   Install a cookie-export extension such as &quot;Get cookies.txt LOCALLY&quot; (Chrome/Edge/Firefox
                   store).
                 </Step>
                 <Step n={3}>
-                  While on youtube.com, click the extension and export the cookies for the current site.
+                  On that site, click the extension and export the cookies for the current site.
                 </Step>
                 <Step n={4}>
                   Open the downloaded .txt file, copy <em>everything</em> and paste it into the box above.
                 </Step>
-                <Step n={1}>
-                  Devtools alternative: F12 &rarr; Network tab &rarr; refresh the page &rarr; click the first request
+                <Step n={5}>
+                  Or with devtools: F12 &rarr; Network tab &rarr; refresh the page &rarr; click the first request
                   &rarr; under &quot;Request Headers&quot; copy the whole <code>Cookie:</code> value and paste it above.
                 </Step>
               </ol>
@@ -273,7 +288,7 @@ export default function CookiesPanel({
         {result && (
           <div
             role="status"
-            className={`rounded-sm border bg-base px-3 py-2.5 font-mono text-[12px] ${
+            className={`rounded-sm border bg-base px-3 py-2.5 font-mono text-xs ${
               result.ok ? "border-acc/40 text-accText" : "border-bad/40 text-bad"
             }`}
           >
@@ -295,8 +310,8 @@ export default function CookiesPanel({
         </h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-ink2">
           <li>
-            Cookies are your login session - anyone holding them can use your YouTube account. Treat the cookies file
-            like a password.
+            Cookies are your login session - anyone holding them can use your accounts. Treat the cookies file like a
+            password.
           </li>
           <li>
             Storage is local only: <code>data/cookies.txt</code> inside the app folder. Values are never displayed,

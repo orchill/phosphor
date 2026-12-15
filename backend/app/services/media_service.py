@@ -24,18 +24,52 @@ from ..security import ValidationError, ensure_within
 from ..tasks import TaskCancelled, TaskRecord
 from ..utils import (fmt_duration, human_size, kill_process_tree,
                      popen_group_kwargs, remove_tree)
+from .sites import (COOKIE_DOMAINS, GALLERY_SITES, MAX_GALLERY_ITEMS, SITE_LABELS,
+                    detect_site, is_collection_extractor)
 
 # Stable public video ("Me at the zoo") used to verify cookie sign-in works.
 TEST_VIDEO_URL = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
 
-_BOT_TIP = (" Tip: open the Cookies / Sign-in tab in the Media Downloader and "
-            "add your YouTube cookies - signing in with your own account usually "
-            "resolves this check.")
+def cookie_tip(site: str = "") -> str:
+    name = SITE_LABELS.get(site, "that site")
+    return (f" Tip: open the Cookies / Sign-in tab in the Media Downloader and "
+            f"add your {name} cookies - signing in with your own account usually "
+            f"resolves this.")
+
 
 _DL_RE = re.compile(r"^__P__(\S+)\|(\S*)\|(\S*)\|(\S*)\|(\S*)$")
 _POST_RE = re.compile(r"^__POST__(\S*)\|(\S*)$")
 
 FRIENDLY_ERRORS: list[tuple[str, str]] = [
+    ("rate-limit reached or login required",
+     "The site wants you signed in (or is rate-limiting you). Add your own cookies in the "
+     "Cookies / Sign-in tab, or wait a few minutes."),
+    ("account authentication is required",
+     "This site needs a signed-in session for that post. Add your own cookies for it in "
+     "the Cookies / Sign-in tab."),
+    ("empty media response",
+     "Instagram returned nothing for this post - it is private, deleted, or needs you "
+     "signed in (add your cookies in the Cookies / Sign-in tab)."),
+    ("ip address is blocked",
+     "The site blocks this network address (VPN, cloud or shared IP). Try another "
+     "network, or sign in with your own cookies."),
+    ("login required",
+     "This post needs a signed-in session. Add your own cookies for the site in the "
+     "Cookies / Sign-in tab."),
+    ("requires authentication",
+     "This post needs a signed-in session. Add your own cookies for the site in the "
+     "Cookies / Sign-in tab."),
+    ("nsfw", "This post is marked sensitive (NSFW). Add your own signed-in cookies for the "
+             "site in the Cookies / Sign-in tab."),
+    ("no video could be found in this tweet",
+     "This post has no video. For pictures, paste the direct image link "
+     "(right-click the image, copy image address)."),
+    ("there is no video in this post",
+     "This post has no video. Photos are not downloadable here yet - only "
+     "videos, reels and profile pictures."),
+    ("no video formats found",
+     "No downloadable formats were returned for this request. Try updating "
+     "yt-dlp, re-exporting fresh cookies, or clearing cookies for public videos."),
     ("sign in to confirm", "YouTube asked for sign-in / bot verification for this video "
                            "(common when signed out, for age-restricted videos, or on "
                            "datacenter/cloud IPs)."),
@@ -75,13 +109,10 @@ FRIENDLY_ERRORS: list[tuple[str, str]] = [
      "affects all downloaders). Re-export fresh cookies: in your browser, sign out "
      "of YouTube, sign back in, then export and paste cookies immediately. Public "
      "videos still download without sign-in."),
-    ("no video formats found",
-     "YouTube returned no downloadable formats for this request. Try updating "
-     "yt-dlp, re-exporting fresh cookies, or clearing cookies for public videos."),
 ]
 
 
-def _friendly(cfg: Config, stderr_tail: str) -> str:
+def _friendly(cfg: Config, stderr_tail: str, site: str = "") -> str:
     low = stderr_tail.lower()
     for needle, msg in FRIENDLY_ERRORS:
         if needle in low:
@@ -290,6 +321,19 @@ def _fmt_entry(f: dict) -> dict | None:
     }
 
 
+def _best_summary(videos: list[dict], audios: list[dict]) -> dict:
+    """What 'source quality' will actually give for this link (for the UI)."""
+    v = videos[0] if videos else None
+    a = audios[0] if audios else None
+    return {
+        "height": v.get("height") if v else None,
+        "fps": v.get("fps") if v else None,
+        "vcodec": (v.get("vcodec") or "").split(".")[0] if v else "",
+        "audio_ext": a.get("ext") if a else "",
+        "abr": a.get("abr") if a else None,
+    }
+
+
 async def _run_ytdlp(args: list[str], timeout: float) -> tuple[int, bytes, bytes]:
     """Run yt-dlp and return (returncode, stdout, stderr)."""
     try:
@@ -322,6 +366,7 @@ async def fetch_info(cfg: Config, url: str) -> dict:
         "--socket-timeout", "20", "--retries", "2",
     ]
     cookies = cookie_args(cfg)
+    site = detect_site(url)
     rc, stdout, stderr = await _run_ytdlp(base_args + cookies + [url], 60)
     signed_out_fallback = False
     if rc != 0 and cookies and _session_challenged(stderr.decode("utf-8", "replace")):
@@ -331,9 +376,10 @@ async def fetch_info(cfg: Config, url: str) -> dict:
         signed_out_fallback = rc == 0
     if rc != 0:
         tail = stderr.decode("utf-8", "replace")
-        msg = _friendly(cfg, tail)
-        if "sign-in" in msg and not cookies:
-            msg += _BOT_TIP
+        msg = _friendly(cfg, tail, site)
+        if ("sign" in msg.lower() or "cookies" in msg.lower()) and not cookies \
+                and "Tip:" not in msg and "Cookies / Sign-in" not in msg:
+            msg += cookie_tip(site)
         raise RuntimeError(msg)
     import json
     try:
@@ -341,8 +387,19 @@ async def fetch_info(cfg: Config, url: str) -> dict:
     except Exception:
         raise RuntimeError("yt-dlp returned unreadable metadata")
 
+    entry_count = 1
+    is_gallery = False
     if data.get("_type") == "playlist" and data.get("entries"):
-        data = data["entries"][0]
+        entries = [e for e in data["entries"] if e]
+        entry_count = int(data.get("playlist_count") or len(entries)) or 1
+        key = str(data.get("extractor_key") or data.get("extractor") or "")
+        # a post with several videos/images (carousel, multi-media tweet,
+        # gallery) is downloaded whole; a profile/channel/playlist is not.
+        is_gallery = (site in GALLERY_SITES and 2 <= len(entries) <= MAX_GALLERY_ITEMS
+                      and not is_collection_extractor(key))
+        data = {**entries[0], "webpage_url": data.get("webpage_url") or url,
+                "extractor_key": entries[0].get("extractor_key") or key} \
+            if entries else data
     formats = []
     for f in data.get("formats") or []:
         e = _fmt_entry(f)
@@ -365,6 +422,13 @@ async def fetch_info(cfg: Config, url: str) -> dict:
         "video_formats": videos[:40],
         "audio_formats": audios[:20],
         "signed_out_fallback": signed_out_fallback,
+        "site": site,
+        "site_label": SITE_LABELS.get(site, ""),
+        "cookie_domain": COOKIE_DOMAINS.get(site, ""),
+        "entry_count": entry_count,
+        "is_gallery": is_gallery,
+        "max_items": min(entry_count, MAX_GALLERY_ITEMS) if is_gallery else 1,
+        "best": _best_summary(videos, audios),
     }
 
 
@@ -445,12 +509,13 @@ class StreamTracker:
 
 def _stream_plan(params: dict) -> tuple[int, tuple[str, ...]]:
     """How many streams a download is expected to fetch, and their labels."""
+    items = max(1, int(params.get("max_items") or 1))
     if params.get("mode") == "audio":
-        return 1, ("audio",)
+        return items, ("audio",)
     fmt_ids = params.get("format_ids") or {}
     if fmt_ids and not str(fmt_ids.get("audio") or "").strip():
-        return 1, ("video",)
-    return 2, ("video", "audio")
+        return items, ("video",)
+    return 2 * items, ("video", "audio")
 
 
 def download_stage(pct: float | None, done: float | None, speed: str | None,
@@ -476,14 +541,20 @@ def download_stage(pct: float | None, done: float | None, speed: str | None,
 
 
 def _build_format_args(params: dict, info: dict | None) -> list[str]:
-    """Build yt-dlp format/codec arguments from validated UI parameters."""
+    """Build yt-dlp format/codec arguments from validated UI parameters.
+
+    The default is SOURCE quality: the best video and the best audio stream the
+    site offers, merged without re-encoding. Re-encoding (MP3/M4A conversion,
+    H.264 preference) is opt-in.
+    """
     mode = params.get("mode")  # video | audio
     args: list[str] = []
     if mode == "audio":
-        fmt = params.get("audio_format", "mp3")
+        fmt = params.get("audio_format", "best")
         if fmt not in ("mp3", "m4a", "best"):
             raise ValidationError(f"Unsupported audio format: {fmt}")
-        args += ["-x", "--audio-format", fmt]
+        # audio only: do not fetch the video stream just to throw it away
+        args += ["-f", "ba/b", "-x", "--audio-format", fmt]
         q = params.get("audio_quality")  # kbps int or None
         if fmt in ("mp3", "m4a") and q:
             q = int(q)
@@ -493,17 +564,18 @@ def _build_format_args(params: dict, info: dict | None) -> list[str]:
         return args
 
     # video mode
-    merge = params.get("video_format", "mp4")
-    if merge not in ("mp4", "best"):
+    merge = params.get("video_format", "best")
+    if merge not in ("mp4", "best", "source"):
         raise ValidationError(f"Unsupported video container: {merge}")
-    args += ["--merge-output-format", "mp4" if merge == "mp4" else "mkv"]
+    # "source": mp4 when every stream fits in it, otherwise mkv - never a re-encode
+    args += ["--merge-output-format", "mp4" if merge == "mp4" else "mp4/mkv"]
 
     height = params.get("height")  # None or int
     if height is not None:
         height = int(height)
         if height not in (2160, 1440, 1080, 720, 480, 360):
             raise ValidationError("Unsupported resolution preset")
-    compat = bool(params.get("prefer_h264", True))
+    compat = bool(params.get("prefer_h264", False))
 
     fmt_ids = params.get("format_ids") or None
     if fmt_ids:
@@ -558,20 +630,23 @@ async def download_task(rec: TaskRecord, cfg: Config, params: dict) -> dict:
             await remove_tree(temp_dir)
 
 
-def _read_final_path(marker: Path, out_dir: Path) -> Path | None:
-    """The file yt-dlp reported via `--print-to-file after_move:filepath`."""
+def _read_final_paths(marker: Path, out_dir: Path) -> list[Path]:
+    """Every file yt-dlp reported via `--print-to-file after_move:filepath`
+    (one line per downloaded item - a carousel or multi-video post has several)."""
     try:
         lines = [ln.strip() for ln in marker.read_text(encoding="utf-8").splitlines()
                  if ln.strip()]
     except OSError:
-        return None
-    if not lines:
-        return None
-    try:
-        path = ensure_within(Path(lines[-1]), out_dir, "Downloaded file")
-    except ValidationError:
-        return None
-    return path if path.is_file() else None
+        return []
+    found: list[Path] = []
+    for line in lines:
+        try:
+            path = ensure_within(Path(line), out_dir, "Downloaded file")
+        except ValidationError:
+            continue
+        if path.is_file() and path not in found:
+            found.append(path)
+    return found
 
 
 async def _download_impl(rec: TaskRecord, cfg: Config, params: dict,
@@ -594,6 +669,7 @@ async def _download_impl(rec: TaskRecord, cfg: Config, params: dict,
     final_marker = temp_dir / "final.txt"
     base_args = resolve_ytdlp_cmd(cfg) + [
         "--newline", "--no-playlist", "--no-warnings", "--no-overwrites",
+        "--playlist-items", f"1-{max(1, min(int(params.get('max_items') or 1), MAX_GALLERY_ITEMS))}",
         "--trim-filenames", "150",
         "--retries", "3", "--fragment-retries", "3", "--socket-timeout", "30",
         "--concurrent-fragments", "4",
@@ -729,15 +805,17 @@ async def _download_impl(rec: TaskRecord, cfg: Config, params: dict,
         break
 
     if rc != 0:
-        msg = _friendly(cfg, stderr_tail)
-        if "sign-in" in msg and not cookie_args(cfg):
-            msg += _BOT_TIP
+        site = detect_site(url)
+        msg = _friendly(cfg, stderr_tail, site)
+        if ("sign" in msg.lower() or "cookies" in msg.lower()) and not cookie_args(cfg) \
+                and "Tip:" not in msg and "Cookies / Sign-in" not in msg:
+            msg += cookie_tip(site)
         raise RuntimeError(msg)
 
     # The exact file yt-dlp wrote, as reported by --print-to-file.
-    final = _read_final_path(final_marker, out_dir)
-    if final is not None:
-        produced = [final]
+    finals = _read_final_paths(final_marker, out_dir)
+    if finals:
+        produced = finals
     else:
         # Older yt-dlp without after_move printing: fall back to the newest
         # file written since this attempt started whose name carries our id.
@@ -753,9 +831,10 @@ async def _download_impl(rec: TaskRecord, cfg: Config, params: dict,
     outputs = [{
         "name": p.name, "path": str(p), "size": p.stat().st_size,
         "url": f"/api/download?path={quote(p.as_posix())}",
-    } for p in produced[:1]]
-    total_size = outputs[0]["size"]
-    rec.message = (f"Saved {title} ({total_size / 1e6:.1f} MB)"
+    } for p in produced[:MAX_GALLERY_ITEMS]]
+    total_size = sum(o["size"] for o in outputs)
+    what = title if len(outputs) == 1 else f"{len(outputs)} files from {title}"
+    rec.message = (f"Saved {what} ({total_size / 1e6:.1f} MB)"
                    + (" (fetched without sign-in)" if retried_anonymous else ""))
     return {"outputs": outputs,
             "info": {"title": title, "video_id": vid, "mode": mode,

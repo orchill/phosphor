@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ChevronDown,
   Cookie,
+  Image as ImageIcon,
   Download,
   KeyRound,
   Link2,
@@ -21,7 +22,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT, LABEL } from "../ui";
 import { PageHeader, Tabs } from "../components/primitives";
 
 const HEIGHTS: [number, string][] = [
-  [0, "Best available"],
+  [0, "Source (highest available)"],
   [2160, "2160p (4K)"],
   [1440, "1440p"],
   [1080, "1080p"],
@@ -35,7 +36,17 @@ const LOOKS_LIKE_URL = /^https?:\/\/\S+\.\S+/i;
 
 // Errors that usually mean "sign in with your own cookies". Word-bounded so
 // "package", "storage" or "message" never trigger the banner.
-const COOKIE_HINT = /\b(sign[- ]in|bot|age-restricted|confirm your age|cookies)\b/i;
+const COOKIE_HINT = /\b(sign[- ]in|signed[- ]in|bot|age-restricted|confirm your age|cookies|login|authentication)\b/i;
+
+/** "2160p60 av01 + opus" - what source quality resolves to for this link. */
+function sourceSummary(best: MediaInfo["best"] | undefined): string {
+  if (!best) return "";
+  const parts: string[] = [];
+  if (best.height) parts.push(`${best.height}p${best.fps && best.fps > 30 ? Math.round(best.fps) : ""}`);
+  if (best.vcodec && best.vcodec !== "none") parts.push(best.vcodec);
+  const audio = best.audio_ext ? `${best.audio_ext}${best.abr ? ` ${Math.round(best.abr)}k` : ""}` : "";
+  return [parts.join(" "), audio].filter(Boolean).join(" + ");
+}
 
 function formatSize(f: MediaFormat | null | undefined): number | null {
   return f?.filesize ?? f?.filesize_approx ?? null;
@@ -50,9 +61,9 @@ export default function Media() {
   const [fetching, setFetching] = useState(false);
   const [mode, setMode] = useState<"video" | "audio">("video");
   const [height, setHeight] = useState(0);
-  const [preferH264, setPreferH264] = useState(true);
+  const [preferH264, setPreferH264] = useState(false);
   const [videoFmt, setVideoFmt] = useState(""); // advanced: explicit format id
-  const [audioFmt, setAudioFmt] = useState("mp3");
+  const [audioFmt, setAudioFmt] = useState("best");
   const [audioKbps, setAudioKbps] = useState<number | null>(192);
   const [starting, setStarting] = useState(false);
   const [taskId, setTaskId] = useState<string | null>(null);
@@ -99,7 +110,8 @@ export default function Media() {
     try {
       const data = await mediaInfo(target);
       setInfo(data);
-      toast.push("success", `Found: ${data.title}`);
+      if (data.kind !== "video") setMode("video");
+      toast.push("success", data.title);
     } catch (e: any) {
       toast.push("error", e.message);
       if (COOKIE_HINT.test(String(e.message || ""))) setNeedCookies(true);
@@ -118,14 +130,16 @@ export default function Media() {
     if (!info) return;
     setStarting(true);
     try {
+      const isImage = info.kind !== "video";
       const payload = {
         url: info.webpage_url || url,
-        mode,
+        mode: isImage ? ("video" as const) : mode,
         // Mode-specific fields only - a video selection must never leak into
         // an audio download (the backend drops them defensively as well).
         ...(mode === "video"
           ? {
-              video_format: "mp4",
+              video_format: "best",
+              max_items: info.is_gallery ? info.max_items : 1,
               height: height || null,
               prefer_h264: preferH264,
               format_ids: videoFmt ? { video: videoFmt, audio: "" } : null,
@@ -141,7 +155,7 @@ export default function Media() {
       lastDownload.current = payload;
       const { task_id } = await mediaDownload(payload);
       setTaskId(task_id);
-      toast.push("info", "Download started.");
+      toast.push("info", "Download started");
     } catch (e: any) {
       toast.push("error", e.message);
     } finally {
@@ -157,20 +171,7 @@ export default function Media() {
     <div className="space-y-4">
       <PageHeader
         route="media"
-        description={
-          <>
-            Powered by yt-dlp + FFmpeg running locally. Paste a supported URL (YouTube and hundreds of other sites).
-            Only download content you have the right to save - DRM and access controls are never bypassed. Hitting a bot
-            check? Use the
-            <button
-              onClick={() => setTab("cookies")}
-              className="mx-1 font-medium text-accText underline decoration-dotted hover:text-accHi"
-            >
-              cookies / sign-in
-            </button>
-            tab.
-          </>
-        }
+        description="Paste a link from YouTube, Reddit, X, Instagram, TikTok and hundreds more. Everything downloads at source quality."
       />
 
       {needCookies && tab === "downloader" && (
@@ -178,8 +179,7 @@ export default function Media() {
           <div className="flex items-start gap-2 text-sm text-warn">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
             <span>
-              YouTube is asking for verification. Signing in with your own cookies usually fixes this - it takes about a
-              minute.
+              {info?.site_label || "This site"} wants you signed in. Add your own cookies to continue.
             </span>
           </div>
           <button onClick={() => setTab("cookies")} className={`${BTN_SECONDARY} shrink-0 sm:ml-auto`}>
@@ -213,7 +213,7 @@ export default function Media() {
         <>
           <div className={`${CARD} p-4`}>
             <label className={LABEL} htmlFor="mediaurl">
-              video or audio url
+              link
             </label>
             <div className="mt-1 flex items-stretch">
               <div className="relative min-w-0 flex-1">
@@ -226,7 +226,7 @@ export default function Media() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") fetchInfo();
                   }}
-                  placeholder="https://www.youtube.com/watch?v=..."
+                  placeholder="youtube, reddit, x, instagram, tiktok link"
                   className={`${INPUT} rounded-r-none pl-9`}
                   spellCheck={false}
                   autoComplete="off"
@@ -250,14 +250,11 @@ export default function Media() {
                 fetch info
               </button>
             </div>
-            <p className="mt-1.5 text-[0.6875rem] text-ink3">
-              Paste a link or press Enter - details load automatically.
-            </p>
           </div>
 
           {fetching && (
             <div className={`${CARD} flex items-center gap-3 p-6 text-sm text-ink2`}>
-              <Loader2 size={16} className="animate-spin" /> Contacting the site and reading available formats...
+              <Loader2 size={16} className="animate-spin" /> reading the link...
             </div>
           )}
 
@@ -268,14 +265,16 @@ export default function Media() {
                   <img
                     src={info.thumbnail}
                     alt=""
-                    className="h-full w-full object-cover"
+                    className={`h-full w-full ${info.kind === "profile_picture" ? "object-contain" : "object-cover"}`}
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).style.visibility = "hidden";
                     }}
                   />
-                  <span className="absolute bottom-1.5 right-1.5 rounded-sm bg-base/85 px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium text-ink">
-                    {info.is_live ? "live" : fmtDuration(info.duration)}
-                  </span>
+                  {info.kind === "video" && (
+                    <span className="absolute bottom-1.5 right-1.5 rounded-sm bg-base/85 px-1.5 py-0.5 font-mono text-[0.6875rem] font-medium text-ink">
+                      {info.is_live ? "live" : fmtDuration(info.duration)}
+                    </span>
+                  )}
                 </div>
                 <div className="min-w-0 space-y-1 p-4">
                   <h3 className="text-base font-semibold leading-snug text-ink">{info.title}</h3>
@@ -288,12 +287,26 @@ export default function Media() {
                       </>
                     )}
                   </p>
-                  <p className="text-xs text-ink3">
-                    {info.video_formats.length} video / {info.audio_formats.length} audio formats available
-                  </p>
+                  {info.kind === "video" ? (
+                    <p className="text-xs text-ink3">
+                      source: {sourceSummary(info.best) || "best available"}
+                      {info.is_gallery && ` - ${info.max_items} items`}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-ink3">{info.detail}</p>
+                  )}
                 </div>
               </div>
 
+              {info.kind !== "video" ? (
+                <div className={`${CARD} flex flex-wrap items-center gap-3 p-4`}>
+                  <button onClick={start} disabled={starting} className={BTN_PRIMARY}>
+                    {starting ? <Loader2 size={15} className="animate-spin" /> : <ImageIcon size={16} />}
+                    download picture
+                  </button>
+                  <span className="text-xs text-ink3">{info.detail}</span>
+                </div>
+              ) : (
               <div className={`${CARD} space-y-4 p-4`}>
                 <Tabs
                   label="Output type"
@@ -306,8 +319,8 @@ export default function Media() {
                     }
                   }}
                   options={[
-                    { id: "video", label: "video (mp4)", icon: <Video size={14} aria-hidden /> },
-                    { id: "audio", label: "audio (mp3 / m4a)", icon: <Music size={14} aria-hidden /> },
+                    { id: "video", label: "video", icon: <Video size={14} aria-hidden /> },
+                    { id: "audio", label: "audio", icon: <Music size={14} aria-hidden /> },
                   ]}
                 />
 
@@ -365,7 +378,7 @@ export default function Media() {
                           <div className="mt-1.5 max-h-56 overflow-auto rounded border border-line bg-panel">
                             <table className="w-full border-collapse font-mono text-[0.6875rem]">
                               <thead>
-                                <tr className="sticky top-0 z-10 bg-panel text-left text-[0.625rem] uppercase tracking-widest text-ink3 shadow-[0_1px_0_rgb(var(--c-line))]">
+                                <tr className="sticky top-0 z-10 bg-panel text-left text-[0.6875rem] uppercase tracking-widest text-ink3 shadow-[0_1px_0_rgb(var(--c-line))]">
                                   <th className="px-3 py-1.5 font-medium">id</th>
                                   <th className="px-2 py-1.5 font-medium">ext</th>
                                   <th className="px-2 py-1.5 font-medium">res</th>
@@ -400,9 +413,6 @@ export default function Media() {
                               </tbody>
                             </table>
                           </div>
-                          <p className="mt-1 text-[0.625rem] text-ink3">
-                            Click a row to lock that exact format (syncs the selector above); click it again to release.
-                          </p>
                         </div>
                         <label className="flex items-center gap-2 text-sm text-ink sm:col-span-2">
                           <input
@@ -412,7 +422,7 @@ export default function Media() {
                             disabled={!!videoFmt}
                             className="accent-acc"
                           />
-                          Prefer H.264/AAC for maximum player compatibility (falls back to any codec if unavailable)
+                          compatibility mode: prefer H.264/AAC (can lower the resolution)
                         </label>
                         {videoFmt && info.video_formats.find((f) => f.id === videoFmt)?.type === "video-only" && (
                           <p className="text-xs text-warn sm:col-span-2">
@@ -434,9 +444,9 @@ export default function Media() {
                         onChange={(e) => setAudioFmt(e.target.value)}
                         className={`${INPUT} mt-1`}
                       >
-                        <option value="mp3">MP3 (converted via FFmpeg)</option>
-                        <option value="m4a">M4A / AAC (where available)</option>
-                        <option value="best">Best available (no conversion)</option>
+                        <option value="best">Source (no re-encode)</option>
+                        <option value="mp3">MP3 (re-encoded)</option>
+                        <option value="m4a">M4A (re-encoded)</option>
                       </select>
                     </div>
                     <div>
@@ -470,18 +480,26 @@ export default function Media() {
                   <button onClick={start} disabled={starting} className={BTN_PRIMARY}>
                     {starting ? <Loader2 size={15} className="animate-spin" /> : <Download size={16} />}
                     download{" "}
-                    {mode === "video" ? (videoFmt ? `format ${videoFmt}` : height ? `${height}p` : "best") : audioFmt}
+                    {mode === "video"
+                      ? videoFmt
+                        ? `format ${videoFmt}`
+                        : height
+                          ? `${height}p`
+                          : info.is_gallery
+                            ? `${info.max_items} items`
+                            : "source"
+                      : audioFmt === "best"
+                        ? "source audio"
+                        : audioFmt}
                   </button>
                   {estSize ? (
-                    <span className="text-xs text-ink2">Estimated size: {humanSize(estSize)}</span>
+                    <span className="text-xs text-ink2">about {humanSize(estSize)}</span>
                   ) : (
-                    <span className="text-xs text-ink3">Size estimate unavailable for this selection</span>
+                    <span className="text-xs text-ink3">size unknown</span>
                   )}
                 </div>
-                <p className="border-t border-line pt-3 text-[0.6875rem] text-ink3">
-                  Respect copyright - download only content you have the right to save.
-                </p>
               </div>
+              )}
             </div>
           )}
         </>
