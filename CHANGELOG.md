@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.1
+
+### Changed
+
+- Removed explanatory subtitles, tool descriptions, drop-zone hints and repeated status lines across the UI.
+- README rewritten around the product with real-download screenshots.
+
+### Fixed
+
+- Escape pressed right after Ctrl+K now closes the command palette immediately.
+
 ## 1.4.0
 
 ### Added
