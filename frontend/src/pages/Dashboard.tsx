@@ -1,8 +1,6 @@
 import { Combine, FileOutput, FilePlus2, FileStack, Images, Scissors, Video, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { downloadUrl, listTasks, systemInfo } from "../api";
-import { useToast } from "../ctx";
-import { copyText, middleTruncate } from "../format";
 import { SystemInfo, TaskRecord, humanSize } from "../types";
 import { StatusBadge } from "../components/TaskPanel";
 import ToolCard from "../components/ToolCard";
@@ -104,7 +102,6 @@ function RecentRow({ t }: { t: TaskRecord }) {
 export default function Dashboard() {
   const [info, setInfo] = useState<SystemInfo | null>(null);
   const [recent, setRecent] = useState<TaskRecord[]>([]);
-  const toast = useToast();
 
   useEffect(() => {
     systemInfo()
@@ -135,44 +132,18 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-center gap-2 font-mono text-[0.6875rem] tracking-tight text-ink3">
           <span className={`${DOT} bg-ok`} aria-hidden />
           <span>ready</span>
-          <span aria-hidden>·</span>
-          <span>100% local</span>
-          <span aria-hidden>·</span>
-          <span>no cloud</span>
-          {info?.app_version && (
-            <>
-              <span aria-hidden>·</span>
-              <span>v{info.app_version}</span>
-            </>
-          )}
           {info?.free_disk_gb != null && (
             <>
               <span aria-hidden>·</span>
               <span>{info.free_disk_gb} GB free</span>
             </>
           )}
-          {info?.output_dir && (
-            <button
-              onClick={async () => {
-                const ok = await copyText(info.output_dir);
-                toast.push(
-                  ok ? "success" : "error",
-                  ok ? "Output folder path copied." : "Could not access the clipboard.",
-                );
-              }}
-              title={`${info.output_dir} (click to copy)`}
-              className="ml-auto hidden max-w-[16rem] truncate rounded-sm hover:text-ink2 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc sm:block"
-            >
-              {middleTruncate(info.output_dir, 30)}
-            </button>
-          )}
         </div>
         <h2 className="mt-3 font-mono text-lg font-semibold tracking-tight text-ink">
           Your private PDF &amp; media toolbox
         </h2>
         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink2">
-          Everything runs on this machine as a localhost service - merge, convert, organize and compress PDFs, turn
-          images into documents, and download media with yt-dlp and FFmpeg. Original files are always preserved.
+          Merge, convert, organize and compress PDFs, and download media from YouTube, Reddit, X, Instagram and TikTok.
         </p>
       </section>
 

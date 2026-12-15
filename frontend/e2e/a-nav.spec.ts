@@ -14,7 +14,7 @@ test.describe("navigation & routing", () => {
   test("dashboard renders by default", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: /^phosphor/ })).toBeVisible();
-    await expect(page.getByText("local PDF & media console - nothing leaves this computer")).toBeVisible();
+    await expect(page.getByText("local PDF & media console")).toBeVisible();
     await expect(page.getByRole("heading", { name: /Your private PDF & media toolbox/ })).toBeVisible();
     await expect(sidebar(page)).toBeVisible();
   });

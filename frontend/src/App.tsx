@@ -306,12 +306,6 @@ function Sidebar({ info }: { info: SystemInfo | null }) {
       {/* footer: version + output folder, pinned to the bottom of the sidebar */}
       <div className="mt-auto space-y-1 border-t border-line px-2 pb-1 pt-3 font-mono text-[0.6875rem] text-ink3">
         <p>phosphor{info?.app_version ? ` v${info.app_version}` : ""}</p>
-        {info && (
-          <p className="flex items-center gap-1.5" title={info.output_dir}>
-            <FolderOutput size={12} className="shrink-0" aria-hidden />
-            <span className="min-w-0 truncate">{middleTruncate(info.output_dir, 26)}</span>
-          </p>
-        )}
       </div>
     </nav>
   );
@@ -385,7 +379,7 @@ function Header({
             </span>
           </h1>
           <p className="truncate text-[0.6875rem] leading-tight text-ink3">
-            local PDF &amp; media console - nothing leaves this computer
+            local PDF &amp; media console
           </p>
         </div>
       </div>

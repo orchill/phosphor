@@ -6,8 +6,10 @@ test.describe("dashboard content", () => {
     const info = (await (await request.get(`${BASE_URL}/api/system/info`)).json()) as { output_dir: string };
     await page.goto("/");
     await expect(page.getByText(/pdf-media-studio/)).toHaveCount(0);
-    // the hero path is middle-truncated for display; the full path is the tooltip
-    await expect(page.getByTitle(`${info.output_dir} (click to copy)`)).toBeVisible();
+    // shown once, in the header; middle-truncated for display, full path in the tooltip
+    const path = page.getByTitle(`Output folder: ${info.output_dir} (click to copy path)`);
+    await expect(path).toBeVisible();
+    await expect(page.getByText(info.output_dir.slice(-12))).toHaveCount(1);
   });
 
   test("deep link to a task narrows history to that task", async ({ page, request }) => {
